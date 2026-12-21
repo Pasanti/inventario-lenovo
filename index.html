@@ -107,25 +107,13 @@
   </style>
 </head>
 <body>
-  
-  <section id="acceso" class="panel" style="max-width: 450px; margin: 40px auto;">
-    <h2>Acceso al inventario</h2>
-    <p>Introduce la contraseña para continuar.</p>
-    <form id="accesoForm">
-      <label for="claveAcceso">Contraseña</label>
-      <input id="claveAcceso" type="password" required autocomplete="current-password">
-      <button class="primary" type="submit">Ingresar</button>
-    </form>
-    <p id="mensajeAcceso" role="status"></p>
-  </section>
-
   <header>
     <h1>Inventario Lenovo</h1>
     <p>Sistema de control de equipos informáticos</p>
   </header>
 
   <main>
-    <div id="contenidoInventario" hidden>
+    <div id="contenidoInventario">
     <section class="panel">
       <h2>Registrar equipo</h2>
       <form id="equipoForm">
@@ -204,12 +192,9 @@
 
   let claveInventario = "";
 
-  const formularioAcceso = document.getElementById("accesoForm");
-  const mensajeAcceso = document.getElementById("mensajeAcceso");
-  const seccionAcceso = document.getElementById("acceso");
-  const contenidoInventario = document.getElementById("contenidoInventario");
 
-  formularioAcceso.addEventListener("submit", async function (evento) {
+  const contenidoInventario = document.getElementById("contenidoInventario");
+  
     evento.preventDefault();
 
     const clave = document.getElementById("claveAcceso").value;
@@ -244,7 +229,7 @@
       mensajeAcceso.textContent =
         "No se pudo conectar con el servidor. Inténtalo nuevamente.";
     }
-  });
+  );
 </script>
 </body>
 </html>
