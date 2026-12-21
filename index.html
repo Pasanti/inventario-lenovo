@@ -1,4 +1,4 @@
-
+  
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -162,19 +162,25 @@
 
     <section class="panel">
       <h2>Equipos registrados</h2>
+      <button type="button" id="exportarExcel">
+  Exportar a Excel
+</button>
       <input class="search" id="buscar"
         placeholder="Buscar por unidad, responsable o serie...">
       <div class="table-wrap">
         <table>
-          <thead>
-            <tr>
-              <th>Unidad</th>
-              <th>Unidad interna</th>
-              <th>Responsable</th>
-              <th>Serie equipo</th>
-              <th>Acta</th>
-            </tr>
-          </thead>
+         <thead>
+          <tr>
+            <th>Unidad</th>
+            <th>Unidad interna</th>
+            <th>Responsable</th>
+            <th>Serie equipo</th>
+            <th>Acta</th>
+            <th>Fecha de registro</th>
+            <th>Última actualización</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
           <tbody id="listaEquipos">
             <tr>
               <td colspan="5">La base de datos se configurará en el siguiente paso.</td>
@@ -185,6 +191,7 @@
     </section>
    </div>
   </main>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
 <script>
   const INVENTARIO_API_URL =
     "https://qqhnhdvcjsbsejawjrjl.supabase.co/functions/v1/inventario-api";
@@ -195,6 +202,7 @@
   const buscador = document.getElementById("buscar");
 
   let equipos = [];
+  let equipoEditandoId = null;
 
   async function llamarAPI(metodo, datos = null, id = null) {
     let url = INVENTARIO_API_URL;
@@ -234,38 +242,62 @@
     })[caracter]);
   }
 
-  function mostrarEquipos() {
-    const termino = buscador.value.trim().toLowerCase();
+  function formatearFecha(fecha) {
+  if (!fecha) return "Sin fecha";
 
-    const filtrados = equipos.filter(equipo =>
-      [
-        equipo.unidad,
-        equipo.unidad_interna,
-        equipo.responsable,
-        equipo.serie_equipo,
-        equipo.serie_monitor,
-        equipo.serie_camara
-      ].some(valor =>
-        String(valor ?? "").toLowerCase().includes(termino)
-      )
-    );
+  const valor = new Date(fecha);
 
-    if (filtrados.length === 0) {
-      lista.innerHTML =
-        '<tr><td colspan="5">No hay equipos que mostrar.</td></tr>';
-      return;
-    }
+  if (Number.isNaN(valor.getTime())) return "Sin fecha";
 
-    lista.innerHTML = filtrados.map(equipo => `
-      <tr>
-        <td>${escapar(equipo.unidad)}</td>
-        <td>${escapar(equipo.unidad_interna)}</td>
-        <td>${escapar(equipo.responsable)}</td>
-        <td>${escapar(equipo.serie_equipo)}</td>
-        <td class="status">${escapar(equipo.estado_acta)}</td>
-      </tr>
-    `).join("");
+  return valor.toLocaleString("es-CL", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+}
+
+function mostrarEquipos() {
+  const termino = buscador.value.trim().toLowerCase();
+
+  const filtrados = equipos.filter(equipo =>
+    [
+      equipo.unidad,
+      equipo.unidad_interna,
+      equipo.responsable,
+      equipo.serie_equipo,
+      equipo.serie_monitor,
+      equipo.serie_camara
+    ].some(valor =>
+      String(valor ?? "").toLowerCase().includes(termino)
+    )
+  );
+
+  if (filtrados.length === 0) {
+    lista.innerHTML =
+      '<tr><td colspan="8">No hay equipos que mostrar.</td></tr>';
+    return;
   }
+
+  lista.innerHTML = filtrados.map(equipo => `
+    <tr>
+      <td>${escapar(equipo.unidad)}</td>
+      <td>${escapar(equipo.unidad_interna)}</td>
+      <td>${escapar(equipo.responsable)}</td>
+      <td>${escapar(equipo.serie_equipo)}</td>
+      <td>${escapar(equipo.estado_acta)}</td>
+      <td>${escapar(formatearFecha(equipo.fecha_registro))}</td>
+      <td>${escapar(formatearFecha(equipo.fecha_actualizacion))}</td>
+      <td>
+        <button type="button" data-accion="editar"
+          data-id="${equipo.id}">Editar</button>
+        <button type="button" data-accion="eliminar"
+          data-id="${equipo.id}">Eliminar</button>
+      </td>
+    </tr>
+  `).join("");
+}
 
   async function cargarEquipos() {
     try {
@@ -277,38 +309,159 @@
     }
   }
 
-  formulario.addEventListener("submit", async evento => {
-    evento.preventDefault();
+  
+formulario.addEventListener("submit", async evento => {
+  evento.preventDefault();
 
-    const equipo = {
-      unidad: document.getElementById("unidad").value.trim(),
-      unidad_interna: document.getElementById("unidadInterna").value.trim(),
-      responsable: document.getElementById("responsable").value.trim(),
-      anexo: document.getElementById("anexo").value.trim(),
-      serie_equipo: document.getElementById("serieEquipo").value.trim(),
-      serie_monitor: document.getElementById("serieMonitor").value.trim(),
-      serie_camara: document.getElementById("serieCamara").value.trim(),
-      estado_acta: document.getElementById("estadoActa").value
-    };
+  const equipo = {
+    unidad: document.getElementById("unidad").value.trim(),
+    unidad_interna: document.getElementById("unidadInterna").value.trim(),
+    responsable: document.getElementById("responsable").value.trim(),
+    anexo: document.getElementById("anexo").value.trim(),
+    serie_equipo: document.getElementById("serieEquipo").value.trim(),
+    serie_monitor: document.getElementById("serieMonitor").value.trim(),
+    serie_camara: document.getElementById("serieCamara").value.trim(),
+    estado_acta: document.getElementById("estadoActa").value
+  };
+
+  try {
+    mensaje.textContent = equipoEditandoId
+      ? "Guardando modificaciones..."
+      : "Registrando equipo...";
+
+    if (equipoEditandoId !== null) {
+      await llamarAPI("PATCH", equipo, equipoEditandoId);
+      mensaje.textContent = "Equipo actualizado correctamente.";
+    } else {
+      await llamarAPI("POST", equipo);
+      mensaje.textContent = "Equipo registrado correctamente.";
+    }
+
+    equipoEditandoId = null;
+    formulario.reset();
+    await cargarEquipos();
+
+  } catch (error) {
+    mensaje.textContent = "Error al guardar: " + error.message;
+    console.error(error);
+  }
+});
+
+lista.addEventListener("click", async evento => {
+  const boton = evento.target.closest("button[data-accion]");
+  if (!boton) return;
+
+  const id = Number(boton.dataset.id);
+  const accion = boton.dataset.accion;
+  const equipo = equipos.find(item => Number(item.id) === id);
+
+  if (!equipo) {
+    mensaje.textContent = "No se encontró el equipo seleccionado.";
+    return;
+  }
+
+  if (accion === "editar") {
+    equipoEditandoId = id;
+
+    document.getElementById("unidad").value = equipo.unidad ?? "";
+    document.getElementById("unidadInterna").value =
+      equipo.unidad_interna ?? "";
+    document.getElementById("responsable").value =
+      equipo.responsable ?? "";
+    document.getElementById("anexo").value = equipo.anexo ?? "";
+    document.getElementById("serieEquipo").value =
+      equipo.serie_equipo ?? "";
+    document.getElementById("serieMonitor").value =
+      equipo.serie_monitor ?? "";
+    document.getElementById("serieCamara").value =
+      equipo.serie_camara ?? "";
+    document.getElementById("estadoActa").value =
+      equipo.estado_acta ?? "Pendiente";
+
+    mensaje.textContent =
+      "Editando equipo. Modifica los campos y guarda el formulario.";
+
+    formulario.scrollIntoView({
+      behavior: "smooth",
+      block: "start"
+    });
+
+    return;
+  }
+
+  if (accion === "eliminar") {
+    const confirmar = confirm(
+      `¿Eliminar el equipo con serie ${equipo.serie_equipo}? Esta acción no se puede deshacer.`
+    );
+
+    if (!confirmar) return;
 
     try {
-      mensaje.textContent = "Guardando equipo...";
+      boton.disabled = true;
+      mensaje.textContent = "Eliminando equipo...";
 
-      await llamarAPI("POST", equipo);
+      await llamarAPI("DELETE", null, id);
 
-      formulario.reset();
-      mensaje.textContent = "Equipo registrado correctamente.";
+      if (equipoEditandoId === id) {
+        equipoEditandoId = null;
+        formulario.reset();
+      }
+
+      mensaje.textContent = "Equipo eliminado correctamente.";
       await cargarEquipos();
+
     } catch (error) {
-      mensaje.textContent =
-        "No se pudo registrar el equipo. Comprueba los datos e inténtalo nuevamente.";
+      mensaje.textContent = "Error al eliminar: " + error.message;
       console.error(error);
+    } finally {
+      boton.disabled = false;
     }
-  });
+  }
+});
 
-  buscador.addEventListener("input", mostrarEquipos);
+  
+buscador.addEventListener("input", mostrarEquipos);
 
-  cargarEquipos();
+document.getElementById("exportarExcel").addEventListener("click", () => {
+  if (typeof XLSX === "undefined") {
+    mensaje.textContent =
+      "No se pudo cargar la librería de Excel. Comprueba tu conexión.";
+    return;
+  }
+
+  if (equipos.length === 0) {
+    mensaje.textContent = "No hay equipos para exportar.";
+    return;
+  }
+
+  const datosExcel = equipos.map(equipo => ({
+    "ID": equipo.id,
+    "Unidad": equipo.unidad,
+    "Unidad interna": equipo.unidad_interna,
+    "Responsable": equipo.responsable,
+    "Anexo": equipo.anexo,
+    "Serie del equipo": equipo.serie_equipo,
+    "Serie del monitor": equipo.serie_monitor,
+    "Serie de la cámara": equipo.serie_camara,
+    "Estado del acta": equipo.estado_acta,
+    "Fecha de registro": formatearFecha(equipo.fecha_registro),
+    "Última actualización": formatearFecha(equipo.fecha_actualizacion)
+  }));
+
+  const hoja = XLSX.utils.json_to_sheet(datosExcel);
+  const libro = XLSX.utils.book_new();
+
+  XLSX.utils.book_append_sheet(libro, hoja, "Inventario");
+
+  const fecha = new Date().toISOString().slice(0, 10);
+  XLSX.writeFile(libro, `inventario_equipos_${fecha}.xlsx`);
+
+  mensaje.textContent = "Archivo Excel generado correctamente.";
+});
+
+cargarEquipos();
+
+  
 </script>
 </body>
 </html>
