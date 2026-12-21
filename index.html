@@ -185,54 +185,134 @@
     </section>
    </div>
   </main>
-
 <script>
   const INVENTARIO_API_URL =
     "https://qqhnhdvcjsbsejawjrjl.supabase.co/functions/v1/inventario-api";
 
-  let claveInventario = "";
+  const formulario = document.getElementById("equipoForm");
+  const mensaje = document.getElementById("mensaje");
+  const lista = document.getElementById("listaEquipos");
+  const buscador = document.getElementById("buscar");
 
+  let equipos = [];
 
-  const contenidoInventario = document.getElementById("contenidoInventario");
-  
+  async function llamarAPI(metodo, datos = null, id = null) {
+    let url = INVENTARIO_API_URL;
+
+    if (id !== null) {
+      url += "?id=" + encodeURIComponent(id);
+    }
+
+    const opciones = {
+      method: metodo,
+      headers: {
+        "Content-Type": "application/json"
+      }
+    };
+
+    if (datos !== null) {
+      opciones.body = JSON.stringify(datos);
+    }
+
+    const respuesta = await fetch(url, opciones);
+    const resultado = await respuesta.json();
+
+    if (!respuesta.ok) {
+      throw new Error(resultado.error || "No se pudo completar la operación.");
+    }
+
+    return resultado;
+  }
+
+  function escapar(texto) {
+    return String(texto ?? "").replace(/[&<>"']/g, caracter => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    })[caracter]);
+  }
+
+  function mostrarEquipos() {
+    const termino = buscador.value.trim().toLowerCase();
+
+    const filtrados = equipos.filter(equipo =>
+      [
+        equipo.unidad,
+        equipo.unidad_interna,
+        equipo.responsable,
+        equipo.serie_equipo,
+        equipo.serie_monitor,
+        equipo.serie_camara
+      ].some(valor =>
+        String(valor ?? "").toLowerCase().includes(termino)
+      )
+    );
+
+    if (filtrados.length === 0) {
+      lista.innerHTML =
+        '<tr><td colspan="5">No hay equipos que mostrar.</td></tr>';
+      return;
+    }
+
+    lista.innerHTML = filtrados.map(equipo => `
+      <tr>
+        <td>${escapar(equipo.unidad)}</td>
+        <td>${escapar(equipo.unidad_interna)}</td>
+        <td>${escapar(equipo.responsable)}</td>
+        <td>${escapar(equipo.serie_equipo)}</td>
+        <td class="status">${escapar(equipo.estado_acta)}</td>
+      </tr>
+    `).join("");
+  }
+
+  async function cargarEquipos() {
+    try {
+      equipos = await llamarAPI("GET");
+      mostrarEquipos();
+    } catch (error) {
+      mensaje.textContent =
+        "No se pudieron cargar los equipos: " + error.message;
+    }
+  }
+
+  formulario.addEventListener("submit", async evento => {
     evento.preventDefault();
 
-    const clave = document.getElementById("claveAcceso").value;
-    mensajeAcceso.textContent = "Verificando contraseña...";
+    const equipo = {
+      unidad: document.getElementById("unidad").value.trim(),
+      unidad_interna: document.getElementById("unidadInterna").value.trim(),
+      responsable: document.getElementById("responsable").value.trim(),
+      anexo: document.getElementById("anexo").value.trim(),
+      serie_equipo: document.getElementById("serieEquipo").value.trim(),
+      serie_monitor: document.getElementById("serieMonitor").value.trim(),
+      serie_camara: document.getElementById("serieCamara").value.trim(),
+      estado_acta: document.getElementById("estadoActa").value
+    };
 
     try {
-      const respuesta = await fetch(
-        INVENTARIO_API_URL + "?accion=verificar",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-inventario-password": clave
-          },
-          body: JSON.stringify({})
-        }
-      );
+      mensaje.textContent = "Guardando equipo...";
 
-      const resultado = await respuesta.json();
+      await llamarAPI("POST", equipo);
 
-      if (!respuesta.ok || resultado.autorizado !== true) {
-        mensajeAcceso.textContent = "Contraseña incorrecta o error de acceso.";
-        return;
-      }
-
-      claveInventario = clave;
-      seccionAcceso.hidden = true;
-      contenidoInventario.hidden = false;
-      mensajeAcceso.textContent = "";
-      document.getElementById("claveAcceso").value = "";
+      formulario.reset();
+      mensaje.textContent = "Equipo registrado correctamente.";
+      await cargarEquipos();
     } catch (error) {
-      mensajeAcceso.textContent =
-        "No se pudo conectar con el servidor. Inténtalo nuevamente.";
+      mensaje.textContent =
+        "No se pudo registrar el equipo. Comprueba los datos e inténtalo nuevamente.";
+      console.error(error);
     }
-  );
+  });
+
+  buscador.addEventListener("input", mostrarEquipos);
+
+  cargarEquipos();
 </script>
 </body>
 </html>
+
 
 
 
