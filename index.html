@@ -1,109 +1,39 @@
-  
 <!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Inventario Lenovo</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
+    :root { --rojo: #c8102e; --fondo: #f3f5f8; --texto: #202938; --borde: #dfe4ea; }
     * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      background: #f3f5f8;
-      color: #202938;
-    }
-
-    header {
-      background: #c8102e;
-      color: white;
-      padding: 24px;
-    }
-
-    header h1 { margin: 0 0 8px; }
+    body { margin: 0; font-family: Arial, sans-serif; background: var(--fondo); color: var(--texto); }
+    header { background: var(--rojo); color: #fff; padding: 22px max(18px, calc((100% - 1200px)/2)); }
+    header h1 { margin: 0 0 7px; font-size: clamp(1.5rem, 3vw, 2rem); }
     header p { margin: 0; }
-
-    main {
-      max-width: 1100px;
-      margin: 28px auto;
-      padding: 0 16px;
-    }
-
-    .panel {
-      background: white;
-      padding: 24px;
-      border-radius: 12px;
-      box-shadow: 0 3px 12px #0000000d;
-      margin-bottom: 22px;
-    }
-
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 16px;
-    }
-
-    label {
-      display: block;
-      font-weight: bold;
-      margin-bottom: 6px;
-    }
-
-    input, select {
-      width: 100%;
-      padding: 11px;
-      border: 1px solid #ccd2da;
-      border-radius: 6px;
-      font-size: 15px;
-    }
-
-    button {
-      border: 0;
-      padding: 12px 18px;
-      border-radius: 6px;
-      cursor: pointer;
-      font-weight: bold;
-    }
-
-    .primary {
-      background: #c8102e;
-      color: white;
-      margin-top: 18px;
-    }
-
-    .secondary {
-      background: #e8ecf1;
-      color: #202938;
-    }
-
-    .search {
-      max-width: 400px;
-      margin-bottom: 16px;
-    }
-
+    main { max-width: 1200px; margin: 24px auto; padding: 0 16px; }
+    .panel { background: #fff; padding: 22px; border-radius: 12px; box-shadow: 0 3px 12px #0000000d; margin-bottom: 20px; }
+    h2 { margin-top: 0; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
+    label { display: block; font-weight: 700; margin-bottom: 6px; }
+    input, select { width: 100%; padding: 11px; border: 1px solid #ccd2da; border-radius: 6px; font-size: 15px; background: #fff; color: var(--texto); }
+    button { border: 0; padding: 10px 14px; border-radius: 6px; cursor: pointer; font-weight: 700; }
+    button:disabled { opacity: .6; cursor: wait; }
+    .primary { background: var(--rojo); color: #fff; margin-top: 16px; }
+    .secondary { background: #e8ecf1; color: var(--texto); }
+    .danger { background: #b42318; color: #fff; }
+    .edit { background: #e8ecf1; color: #202938; margin-right: 5px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+    .search { max-width: 420px; flex: 1 1 240px; }
     .table-wrap { overflow-x: auto; }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      min-width: 700px;
-    }
-
-    th, td {
-      padding: 12px;
-      border-bottom: 1px solid #e4e8ed;
-      text-align: left;
-    }
-
-    th { background: #f7f8fa; }
-
-    .status { font-weight: bold; }
-
-    @media (max-width: 650px) {
-      .grid { grid-template-columns: 1fr; }
-      .panel { padding: 16px; }
-    }
+    table { width: 100%; border-collapse: collapse; min-width: 1100px; }
+    th, td { padding: 11px; border-bottom: 1px solid #e4e8ed; text-align: left; vertical-align: top; }
+    th { background: #f7f8fa; white-space: nowrap; }
+    .status { font-weight: 700; }
+    #mensaje { min-height: 1.2em; margin-bottom: 0; overflow-wrap: anywhere; }
+    .notice { color: #555f6d; font-size: .92rem; }
+    @media (max-width: 650px) { .grid { grid-template-columns: 1fr; } .panel { padding: 16px; } }
   </style>
 </head>
 <body>
@@ -111,361 +41,246 @@
     <h1>Inventario Lenovo</h1>
     <p>Sistema de control de equipos informáticos</p>
   </header>
-
   <main>
-    <div id="contenidoInventario">
-    <section class="panel">
-      <h2>Registrar equipo</h2>
+    <section class="panel" id="panelFormulario">
+      <h2 id="tituloFormulario">Registrar equipo</h2>
       <form id="equipoForm">
         <div class="grid">
-          <div>
-            <label for="unidad">Unidad</label>
-            <input id="unidad" required>
-          </div>
-          <div>
-            <label for="unidadInterna">Unidad interna</label>
-            <input id="unidadInterna" required>
-          </div>
-          <div>
-            <label for="responsable">Responsable</label>
-            <input id="responsable" required>
-          </div>
-          <div>
-            <label for="anexo">Anexo</label>
-            <input id="anexo">
-          </div>
-          <div>
-            <label for="serieEquipo">N.º de serie del equipo</label>
-            <input id="serieEquipo" required>
-          </div>
-          <div>
-            <label for="serieMonitor">N.º de serie del monitor</label>
-            <input id="serieMonitor">
-          </div>
-          <div>
-            <label for="serieCamara">N.º de serie de la cámara</label>
-            <input id="serieCamara">
-          </div>
-          <div>
-            <label for="estadoActa">Estado del acta de entrega</label>
-            <select id="estadoActa">
-              <option>Pendiente</option>
-              <option>Realizada</option>
-              <option>No realizada</option>
-            </select>
+          <div><label for="unidad">Unidad *</label><input id="unidad" required maxlength="200"></div>
+          <div><label for="unidadInterna">Unidad interna *</label><input id="unidadInterna" required maxlength="200"></div>
+          <div><label for="responsable">Responsable *</label><input id="responsable" required maxlength="200"></div>
+          <div><label for="anexo">Anexo</label><input id="anexo" maxlength="100"></div>
+          <div><label for="serieEquipo">N.º de serie del equipo *</label><input id="serieEquipo" required maxlength="200"></div>
+          <div><label for="serieMonitor">N.º de serie del monitor</label><input id="serieMonitor" maxlength="200"></div>
+          <div><label for="serieCamara">N.º de serie de la cámara</label><input id="serieCamara" maxlength="200"></div>
+          <div><label for="estadoActa">Estado del acta de entrega</label>
+            <select id="estadoActa"><option value="Pendiente">Pendiente</option><option value="Realizada">Realizada</option><option value="No realizada">No realizada</option></select>
           </div>
         </div>
-        <button class="primary" type="submit">Registrar equipo</button>
+        <button class="primary" id="guardarBtn" type="submit">Registrar equipo</button>
+        <button class="secondary" id="cancelarEdicion" type="button" hidden>Cancelar edición</button>
       </form>
-      <p id="mensaje" role="status"></p>
+      <p id="mensaje" role="status" aria-live="polite"></p>
     </section>
 
     <section class="panel">
       <h2>Equipos registrados</h2>
-      <button type="button" id="exportarExcel">
-  Exportar a Excel
-</button>
-      <input class="search" id="buscar"
-        placeholder="Buscar por unidad, responsable o serie...">
+      <div class="toolbar">
+        <input class="search" id="buscar" placeholder="Buscar por unidad, responsable o serie..." aria-label="Buscar equipos">
+        <button type="button" class="secondary" id="actualizar">Actualizar lista</button>
+        <button type="button" class="primary" id="exportarExcel" style="margin-top:0">Exportar a Excel</button>
+      </div>
+      <p class="notice" id="contador">Cargando inventario...</p>
       <div class="table-wrap">
         <table>
-         <thead>
-          <tr>
-            <th>Unidad</th>
-            <th>Unidad interna</th>
-            <th>Responsable</th>
-            <th>Serie equipo</th>
-            <th>Acta</th>
-            <th>Fecha de registro</th>
-            <th>Última actualización</th>
-            <th>Acciones</th>
-          </tr>
-        </thead>
-          <tbody id="listaEquipos">
-            <tr>
-              <td colspan="5">La base de datos se configurará en el siguiente paso.</td>
-            </tr>
-          </tbody>
+          <thead><tr>
+            <th>Unidad</th><th>Unidad interna</th><th>Responsable</th><th>Anexo</th>
+            <th>Serie equipo</th><th>Serie monitor</th><th>Serie cámara</th><th>Acta</th>
+            <th>Fecha de registro</th><th>Última actualización</th><th>Acciones</th>
+          </tr></thead>
+          <tbody id="listaEquipos"><tr><td colspan="11">Cargando datos...</td></tr></tbody>
         </table>
       </div>
     </section>
-   </div>
   </main>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
-<script>
-  const INVENTARIO_API_URL =
-    "https://qqhnhdvcjsbsejawjrjl.supabase.co/functions/v1/inventario-api";
 
-  const formulario = document.getElementById("equipoForm");
-  const mensaje = document.getElementById("mensaje");
-  const lista = document.getElementById("listaEquipos");
-  const buscador = document.getElementById("buscar");
+  <script>
+    "use strict";
+    const INVENTARIO_API_URL = "https://qqhnhdvcjsbsejawjrjl.supabase.co/functions/v1/inventario-api";
+    const formulario = document.getElementById("equipoForm");
+    const mensaje = document.getElementById("mensaje");
+    const lista = document.getElementById("listaEquipos");
+    const buscador = document.getElementById("buscar");
+    const contador = document.getElementById("contador");
+    const guardarBtn = document.getElementById("guardarBtn");
+    const cancelarBtn = document.getElementById("cancelarEdicion");
+    const tituloFormulario = document.getElementById("tituloFormulario");
+    let equipos = [];
+    let equipoEditandoId = null;
 
-  let equipos = [];
-  let equipoEditandoId = null;
-
-  async function llamarAPI(metodo, datos = null, id = null) {
-    let url = INVENTARIO_API_URL;
-
-    if (id !== null) {
-      url += "?id=" + encodeURIComponent(id);
-    }
-
-    const opciones = {
-      method: metodo,
-      headers: {
-        "Content-Type": "application/json"
+    async function llamarAPI(metodo, datos = null, id = null) {
+      let url = INVENTARIO_API_URL;
+      if (id !== null) url += "?id=" + encodeURIComponent(id);
+      const opciones = { method: metodo, headers: { "Content-Type": "application/json" } };
+      if (datos !== null) opciones.body = JSON.stringify(datos);
+      let respuesta;
+      try {
+        respuesta = await fetch(url, opciones);
+      } catch (error) {
+        throw new Error("No se pudo conectar con la API. Comprueba tu conexión y la configuración CORS de Supabase.");
       }
-    };
-
-    if (datos !== null) {
-      opciones.body = JSON.stringify(datos);
+      const texto = await respuesta.text();
+      let resultado;
+      try { resultado = texto ? JSON.parse(texto) : {}; }
+      catch { resultado = { error: texto || "La API devolvió una respuesta no válida." }; }
+      if (!respuesta.ok) {
+        const detalle = resultado.error || resultado.message || `Error HTTP ${respuesta.status}`;
+        throw new Error(detalle);
+      }
+      return resultado;
     }
 
-    const respuesta = await fetch(url, opciones);
-    const resultado = await respuesta.json();
-
-    if (!respuesta.ok) {
-      throw new Error(resultado.error || "No se pudo completar la operación.");
+    function escapar(valor) {
+      return String(valor ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[c]);
     }
 
-    return resultado;
-  }
-
-  function escapar(texto) {
-    return String(texto ?? "").replace(/[&<>"']/g, caracter => ({
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#39;"
-    })[caracter]);
-  }
-
-  function formatearFecha(fecha) {
-  if (!fecha) return "Sin fecha";
-
-  const valor = new Date(fecha);
-
-  if (Number.isNaN(valor.getTime())) return "Sin fecha";
-
-  return valor.toLocaleString("es-CL", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit"
-  });
-}
-
-function mostrarEquipos() {
-  const termino = buscador.value.trim().toLowerCase();
-
-  const filtrados = equipos.filter(equipo =>
-    [
-      equipo.unidad,
-      equipo.unidad_interna,
-      equipo.responsable,
-      equipo.serie_equipo,
-      equipo.serie_monitor,
-      equipo.serie_camara
-    ].some(valor =>
-      String(valor ?? "").toLowerCase().includes(termino)
-    )
-  );
-
-  if (filtrados.length === 0) {
-    lista.innerHTML =
-      '<tr><td colspan="8">No hay equipos que mostrar.</td></tr>';
-    return;
-  }
-
-  lista.innerHTML = filtrados.map(equipo => `
-    <tr>
-      <td>${escapar(equipo.unidad)}</td>
-      <td>${escapar(equipo.unidad_interna)}</td>
-      <td>${escapar(equipo.responsable)}</td>
-      <td>${escapar(equipo.serie_equipo)}</td>
-      <td>${escapar(equipo.estado_acta)}</td>
-      <td>${escapar(formatearFecha(equipo.fecha_registro))}</td>
-      <td>${escapar(formatearFecha(equipo.fecha_actualizacion))}</td>
-      <td>
-        <button type="button" data-accion="editar"
-          data-id="${equipo.id}">Editar</button>
-        <button type="button" data-accion="eliminar"
-          data-id="${equipo.id}">Eliminar</button>
-      </td>
-    </tr>
-  `).join("");
-}
-
-  async function cargarEquipos() {
-    try {
-      equipos = await llamarAPI("GET");
-      mostrarEquipos();
-    } catch (error) {
-      mensaje.textContent =
-        "No se pudieron cargar los equipos: " + error.message;
-    }
-  }
-
-  
-formulario.addEventListener("submit", async evento => {
-  evento.preventDefault();
-
-  const equipo = {
-    unidad: document.getElementById("unidad").value.trim(),
-    unidad_interna: document.getElementById("unidadInterna").value.trim(),
-    responsable: document.getElementById("responsable").value.trim(),
-    anexo: document.getElementById("anexo").value.trim(),
-    serie_equipo: document.getElementById("serieEquipo").value.trim(),
-    serie_monitor: document.getElementById("serieMonitor").value.trim(),
-    serie_camara: document.getElementById("serieCamara").value.trim(),
-    estado_acta: document.getElementById("estadoActa").value
-  };
-
-  try {
-    mensaje.textContent = equipoEditandoId
-      ? "Guardando modificaciones..."
-      : "Registrando equipo...";
-
-    if (equipoEditandoId !== null) {
-      await llamarAPI("PATCH", equipo, equipoEditandoId);
-      mensaje.textContent = "Equipo actualizado correctamente.";
-    } else {
-      await llamarAPI("POST", equipo);
-      mensaje.textContent = "Equipo registrado correctamente.";
+    function formatearFecha(fecha) {
+      if (!fecha) return "—";
+      const d = new Date(fecha);
+      if (Number.isNaN(d.getTime())) return "—";
+      return d.toLocaleString("es-CL", { day:"2-digit", month:"2-digit", year:"numeric", hour:"2-digit", minute:"2-digit" });
     }
 
-    equipoEditandoId = null;
-    formulario.reset();
-    await cargarEquipos();
+    function mostrarEquipos() {
+      const termino = buscador.value.trim().toLocaleLowerCase("es-CL");
+      const filtrados = equipos.filter(e => [e.unidad, e.unidad_interna, e.responsable, e.anexo, e.serie_equipo, e.serie_monitor, e.serie_camara, e.estado_acta]
+        .some(v => String(v ?? "").toLocaleLowerCase("es-CL").includes(termino)));
+      contador.textContent = `${filtrados.length} equipo(s) mostrado(s) de ${equipos.length} registrado(s).`;
+      if (!filtrados.length) {
+        lista.innerHTML = `<tr><td colspan="11">${equipos.length ? "No hay coincidencias con la búsqueda." : "No hay equipos registrados."}</td></tr>`;
+        return;
+      }
+      lista.innerHTML = filtrados.map(e => `<tr>
+        <td>${escapar(e.unidad)}</td><td>${escapar(e.unidad_interna)}</td><td>${escapar(e.responsable)}</td><td>${escapar(e.anexo)}</td>
+        <td>${escapar(e.serie_equipo)}</td><td>${escapar(e.serie_monitor)}</td><td>${escapar(e.serie_camara)}</td>
+        <td class="status">${escapar(e.estado_acta)}</td><td>${escapar(formatearFecha(e.fecha_registro))}</td><td>${escapar(formatearFecha(e.fecha_actualizacion))}</td>
+        <td><button type="button" class="edit" data-accion="editar" data-id="${escapar(e.id)}">Editar</button><button type="button" class="danger" data-accion="eliminar" data-id="${escapar(e.id)}">Eliminar</button></td>
+      </tr>`).join("");
+    }
 
-  } catch (error) {
-    mensaje.textContent = "Error al guardar: " + error.message;
-    console.error(error);
-  }
-});
+    async function cargarEquipos() {
+      contador.textContent = "Cargando inventario...";
+      try {
+        const resultado = await llamarAPI("GET");
+        if (!Array.isArray(resultado)) throw new Error("La API no devolvió una lista de equipos. Revisa la función de Supabase.");
+        equipos = resultado;
+        mostrarEquipos();
+      } catch (error) {
+        contador.textContent = "No se pudo cargar el inventario.";
+        lista.innerHTML = `<tr><td colspan="11">${escapar(error.message)}</td></tr>`;
+        mensaje.textContent = "Error al cargar: " + error.message;
+        console.error(error);
+      }
+    }
 
-lista.addEventListener("click", async evento => {
-  const boton = evento.target.closest("button[data-accion]");
-  if (!boton) return;
+    function leerFormulario() {
+      return {
+        unidad: document.getElementById("unidad").value.trim(),
+        unidad_interna: document.getElementById("unidadInterna").value.trim(),
+        responsable: document.getElementById("responsable").value.trim(),
+        anexo: document.getElementById("anexo").value.trim(),
+        serie_equipo: document.getElementById("serieEquipo").value.trim(),
+        serie_monitor: document.getElementById("serieMonitor").value.trim(),
+        serie_camara: document.getElementById("serieCamara").value.trim(),
+        estado_acta: document.getElementById("estadoActa").value
+      };
+    }
 
-  const id = Number(boton.dataset.id);
-  const accion = boton.dataset.accion;
-  const equipo = equipos.find(item => Number(item.id) === id);
+    function salirDeEdicion(limpiar = true) {
+      equipoEditandoId = null;
+      if (limpiar) formulario.reset();
+      tituloFormulario.textContent = "Registrar equipo";
+      guardarBtn.textContent = "Registrar equipo";
+      cancelarBtn.hidden = true;
+    }
 
-  if (!equipo) {
-    mensaje.textContent = "No se encontró el equipo seleccionado.";
-    return;
-  }
-
-  if (accion === "editar") {
-    equipoEditandoId = id;
-
-    document.getElementById("unidad").value = equipo.unidad ?? "";
-    document.getElementById("unidadInterna").value =
-      equipo.unidad_interna ?? "";
-    document.getElementById("responsable").value =
-      equipo.responsable ?? "";
-    document.getElementById("anexo").value = equipo.anexo ?? "";
-    document.getElementById("serieEquipo").value =
-      equipo.serie_equipo ?? "";
-    document.getElementById("serieMonitor").value =
-      equipo.serie_monitor ?? "";
-    document.getElementById("serieCamara").value =
-      equipo.serie_camara ?? "";
-    document.getElementById("estadoActa").value =
-      equipo.estado_acta ?? "Pendiente";
-
-    mensaje.textContent =
-      "Editando equipo. Modifica los campos y guarda el formulario.";
-
-    formulario.scrollIntoView({
-      behavior: "smooth",
-      block: "start"
+    formulario.addEventListener("submit", async evento => {
+      evento.preventDefault();
+      const equipo = leerFormulario();
+      guardarBtn.disabled = true;
+      cancelarBtn.disabled = true;
+      try {
+        if (equipoEditandoId !== null) {
+          await llamarAPI("PATCH", equipo, equipoEditandoId);
+          mensaje.textContent = "Equipo actualizado correctamente.";
+        } else {
+          await llamarAPI("POST", equipo);
+          mensaje.textContent = "Equipo registrado correctamente.";
+        }
+        salirDeEdicion(true);
+        await cargarEquipos();
+      } catch (error) {
+        mensaje.textContent = "No se pudo guardar: " + error.message;
+        console.error(error);
+      } finally {
+        guardarBtn.disabled = false;
+        cancelarBtn.disabled = false;
+      }
     });
 
-    return;
-  }
+    cancelarBtn.addEventListener("click", () => {
+      salirDeEdicion(true);
+      mensaje.textContent = "Edición cancelada.";
+    });
 
-  if (accion === "eliminar") {
-    const confirmar = confirm(
-      `¿Eliminar el equipo con serie ${equipo.serie_equipo}? Esta acción no se puede deshacer.`
-    );
+    lista.addEventListener("click", async evento => {
+      const boton = evento.target.closest("button[data-accion]");
+      if (!boton) return;
+      const id = boton.dataset.id;
+      const equipo = equipos.find(e => String(e.id) === String(id));
+      if (!equipo) { mensaje.textContent = "No se encontró el equipo. Actualiza la lista."; return; }
 
-    if (!confirmar) return;
-
-    try {
-      boton.disabled = true;
-      mensaje.textContent = "Eliminando equipo...";
-
-      await llamarAPI("DELETE", null, id);
-
-      if (equipoEditandoId === id) {
-        equipoEditandoId = null;
-        formulario.reset();
+      if (boton.dataset.accion === "editar") {
+        equipoEditandoId = equipo.id;
+        document.getElementById("unidad").value = equipo.unidad ?? "";
+        document.getElementById("unidadInterna").value = equipo.unidad_interna ?? "";
+        document.getElementById("responsable").value = equipo.responsable ?? "";
+        document.getElementById("anexo").value = equipo.anexo ?? "";
+        document.getElementById("serieEquipo").value = equipo.serie_equipo ?? "";
+        document.getElementById("serieMonitor").value = equipo.serie_monitor ?? "";
+        document.getElementById("serieCamara").value = equipo.serie_camara ?? "";
+        document.getElementById("estadoActa").value = equipo.estado_acta ?? "Pendiente";
+        tituloFormulario.textContent = "Editar equipo";
+        guardarBtn.textContent = "Guardar modificaciones";
+        cancelarBtn.hidden = false;
+        mensaje.textContent = `Editando equipo ${equipo.serie_equipo}. Guarda los cambios o cancela la edición.`;
+        document.getElementById("panelFormulario").scrollIntoView({ behavior: "smooth", block: "start" });
+        document.getElementById("unidad").focus();
+        return;
       }
 
-      mensaje.textContent = "Equipo eliminado correctamente.";
-      await cargarEquipos();
+      if (boton.dataset.accion === "eliminar") {
+        if (!confirm(`¿Eliminar el equipo con serie ${equipo.serie_equipo}? Esta acción no se puede deshacer.`)) return;
+        boton.disabled = true;
+        try {
+          await llamarAPI("DELETE", null, equipo.id);
+          if (String(equipoEditandoId) === String(equipo.id)) salirDeEdicion(true);
+          mensaje.textContent = "Equipo eliminado correctamente.";
+          await cargarEquipos();
+        } catch (error) {
+          mensaje.textContent = "No se pudo eliminar: " + error.message;
+          console.error(error);
+        } finally { boton.disabled = false; }
+      }
+    });
 
-    } catch (error) {
-      mensaje.textContent = "Error al eliminar: " + error.message;
-      console.error(error);
-    } finally {
-      boton.disabled = false;
-    }
-  }
-});
+    buscador.addEventListener("input", mostrarEquipos);
+    document.getElementById("actualizar").addEventListener("click", cargarEquipos);
 
-  
-buscador.addEventListener("input", mostrarEquipos);
+    document.getElementById("exportarExcel").addEventListener("click", () => {
+      if (typeof XLSX === "undefined") {
+        mensaje.textContent = "No se pudo cargar Excel. Comprueba tu conexión a Internet.";
+        return;
+      }
+      if (!equipos.length) { mensaje.textContent = "No hay equipos para exportar."; return; }
+      const filas = equipos.map(e => ({
+        "ID": e.id, "Unidad": e.unidad, "Unidad interna": e.unidad_interna,
+        "Responsable": e.responsable, "Anexo": e.anexo,
+        "Serie del equipo": e.serie_equipo, "Serie del monitor": e.serie_monitor,
+        "Serie de la cámara": e.serie_camara, "Estado del acta": e.estado_acta,
+        "Fecha de registro": formatearFecha(e.fecha_registro),
+        "Última actualización": formatearFecha(e.fecha_actualizacion)
+      }));
+      const hoja = XLSX.utils.json_to_sheet(filas);
+      hoja["!cols"] = [{wch:8},{wch:22},{wch:22},{wch:25},{wch:14},{wch:22},{wch:22},{wch:22},{wch:20},{wch:22},{wch:22}];
+      const libro = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(libro, hoja, "Inventario");
+      const fecha = new Date().toLocaleDateString("sv-SE");
+      XLSX.writeFile(libro, `inventario_equipos_${fecha}.xlsx`);
+      mensaje.textContent = "Excel descargado correctamente.";
+    });
 
-document.getElementById("exportarExcel").addEventListener("click", () => {
-  if (typeof XLSX === "undefined") {
-    mensaje.textContent =
-      "No se pudo cargar la librería de Excel. Comprueba tu conexión.";
-    return;
-  }
-
-  if (equipos.length === 0) {
-    mensaje.textContent = "No hay equipos para exportar.";
-    return;
-  }
-
-  const datosExcel = equipos.map(equipo => ({
-    "ID": equipo.id,
-    "Unidad": equipo.unidad,
-    "Unidad interna": equipo.unidad_interna,
-    "Responsable": equipo.responsable,
-    "Anexo": equipo.anexo,
-    "Serie del equipo": equipo.serie_equipo,
-    "Serie del monitor": equipo.serie_monitor,
-    "Serie de la cámara": equipo.serie_camara,
-    "Estado del acta": equipo.estado_acta,
-    "Fecha de registro": formatearFecha(equipo.fecha_registro),
-    "Última actualización": formatearFecha(equipo.fecha_actualizacion)
-  }));
-
-  const hoja = XLSX.utils.json_to_sheet(datosExcel);
-  const libro = XLSX.utils.book_new();
-
-  XLSX.utils.book_append_sheet(libro, hoja, "Inventario");
-
-  const fecha = new Date().toISOString().slice(0, 10);
-  XLSX.writeFile(libro, `inventario_equipos_${fecha}.xlsx`);
-
-  mensaje.textContent = "Archivo Excel generado correctamente.";
-});
-
-cargarEquipos();
-
-  
-</script>
+    cargarEquipos();
+  </script>
 </body>
 </html>
-
-
-
-
