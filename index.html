@@ -197,10 +197,57 @@
     </section>
    </div>
   </main>
+
 <script>
-  const INVENTARIO_API_URL = "https://qqhnhdvcjsbsejawjrjl.supabase.co/functions/v1/inventario-api";
+  const INVENTARIO_API_URL =
+    "https://qqhnhdvcjsbsejawjrjl.supabase.co/functions/v1/inventario-api";
+
+  let claveInventario = "";
+
+  const formularioAcceso = document.getElementById("accesoForm");
+  const mensajeAcceso = document.getElementById("mensajeAcceso");
+  const seccionAcceso = document.getElementById("acceso");
+  const contenidoInventario = document.getElementById("contenidoInventario");
+
+  formularioAcceso.addEventListener("submit", async function (evento) {
+    evento.preventDefault();
+
+    const clave = document.getElementById("claveAcceso").value;
+    mensajeAcceso.textContent = "Verificando contraseña...";
+
+    try {
+      const respuesta = await fetch(
+        INVENTARIO_API_URL + "?accion=verificar",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-inventario-password": clave
+          },
+          body: JSON.stringify({})
+        }
+      );
+
+      const resultado = await respuesta.json();
+
+      if (!respuesta.ok || resultado.autorizado !== true) {
+        mensajeAcceso.textContent = "Contraseña incorrecta o error de acceso.";
+        return;
+      }
+
+      claveInventario = clave;
+      seccionAcceso.hidden = true;
+      contenidoInventario.hidden = false;
+      mensajeAcceso.textContent = "";
+      document.getElementById("claveAcceso").value = "";
+    } catch (error) {
+      mensajeAcceso.textContent =
+        "No se pudo conectar con el servidor. Inténtalo nuevamente.";
+    }
+  });
 </script>
 </body>
 </html>
+
 
 
